@@ -1,0 +1,789 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,booktabs,upquote}
+\usepackage[hmargin=1.05in,vmargin=1in]{geometry}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Minc's zero-diagonal permanent conjecture at orders seven and eight}}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newcommand{\per}{\operatorname{per}}
+\newcommand{\capop}{\operatorname{Cap}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\D}{\mathcal D}
+\newcommand{\R}{\mathbb R}
+\newcommand{\one}{\mathbf 1}
+\newcommand{\dbl}[1]{\left\lVert #1\right\rVert}
+\newcommand{\vdw}[1]{\nu_{#1}}
+\newcommand{\code}[1]{\path{#1}}
+\title{Minc's zero-diagonal permanent conjecture\\at orders seven and eight}
+\author{}
+\date{Review draft \enspace|\enspace 29 November 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Let \(A\) be a nonnegative doubly stochastic matrix with zero diagonal.
+For orders seven and eight we prove that its permanent is at least
+\(103/15552\) and \(14833/5764801\), respectively. In each case equality
+holds precisely when the off-diagonal entries are all equal. Capacity
+inequalities confine every potential minimizer to a neighborhood of the
+uniform matrix. Symmetry-invariant Gram certificates then provide a strictly
+positive quadratic gap away from that matrix on the respective neighborhoods.
+The order-seven verifier bounds the polynomial remainder by rational and
+directed-rounding arithmetic. The order-eight verifier certifies a correction
+of rational Gram data using exact orbit evaluations and explicit binary64
+error bounds. We give the confinement derivation, the certificate checks and
+commands for replaying both proofs.
+\end{abstract}
+
+\section{Statement and proof structure}
+
+For \(n\ge2\), define
+\[
+  \D_n=\{A\in\R^{n\times n}: a_{ij}\ge0,\ \diag A=0,\
+                           A\one=A^{\mathsf T}\one=\one\},
+  \qquad U_n=\frac{J-I}{n-1}.
+\]
+Here \(J\) is all ones and \(I\) is the identity.
+The permanent is \(\per(A)=\sum_{\pi\in S_n}\prod_i a_{i,\pi(i)}\).
+For a nonnegative matrix, zero trace is equivalent to zero diagonal.
+Conjecture 44 in Minc's survey \cite{Minc}, restated by Cheon and
+Wanless \cite[p.~334]{CheonWanless}, asserts that \(U_n\) uniquely minimizes
+\(\per\) on \(\D_n\) for every \(n\ge2\). London and Minc
+\cite{LondonMinc} established the conjecture for \(n\le4\).
+
+\begin{theorem}\label{thm:main}
+If \(A\in\D_7\), then \(\per(A)\ge 103/15552\), with equality if and only if
+\(A=U_7\). If \(A\in\D_8\), then \(\per(A)\ge14833/5764801\), with equality
+if and only if \(A=U_8\).
+\end{theorem}
+
+Write \(E=A-U_n\), \(s=\dbl{E}_F\) and
+\[
+ T_n=\{E\in\R^{n\times n}:\diag E=0,\
+                        E\one=E^{\mathsf T}\one=0\}.
+\]
+Put \(D_n=n!\sum_{j=0}^n(-1)^j/j!\). Only derangements contribute at
+\(U_n\), so \(\per(U_n)=D_n/(n-1)^n\); in particular,
+\(D_7=1854\) and \(D_8=14833\). Any improvement on \(\per(U_n)\) or second
+minimizer would satisfy \(\per(A)\le\per(U_n)\). Sections~\ref{sec:outer7}
+and~\ref{sec:outer8} confine all such matrices, including the boundary of
+\(\D_n\). Sections~\ref{sec:inner7} and~\ref{sec:inner8} prove strict
+positivity of \(\per(U_n+E)-\per(U_n)\) there whenever \(E\ne0\).
+
+\begin{table}[ht]
+\centering
+\caption{Domains for the two proof steps. The eighth-order certificate
+also uses entry and row/column constraints from Lemma~\ref{lem:outer8}.}
+\label{tab:domain}
+\begin{tabular}{@{}c l l l@{}}
+\toprule
+Order & Strict upper bound on \(s^2\) & Gram cutoff on \(s^2\)
+      & Margin parameter \\
+\midrule
+7 & \(3851631/5000000\) & \(484/625\) & \(10^{-4}\) \\
+8 & \(586214/10^6\) & \(59/100\) & \(10^{-6}\) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{One-column confinement at order seven}\label{sec:outer7}
+
+Set \(\vdw d=d!/d^d\) and \(g(t)=(1-t)\log(1-t)\) on \([0,1]\),
+with \(g(1)=0\). We first record a capacity argument that will also be
+used at order eight. For a fixed set \(K\) of \(k\) columns let
+\(L_r(x)=\sum_{\ell\notin K}a_{r\ell}x_\ell\) and
+\(b_r=\sum_{j\in K}a_{rj}\).
+The polynomial \(\prod_r \sum_j a_{rj}x_j\) is real stable because
+each linear factor has positive imaginary part on the product of upper
+half-planes. Differentiate once in each selected variable and set those
+variables to zero. The resulting polynomial \(q\) is homogeneous of
+degree \(n-k\) in the remaining \(n-k\) variables, has nonnegative
+coefficients, and is real stable or identically zero by the closure
+properties in \cite{Gurvits}. The remaining square-free coefficient
+is \(\per(A)\). Gurvits's bound gives
+\(\per(A)\ge\vdw{n-k}\capop(q)\), where
+\(\capop(q)=\inf_{x_\ell>0}q(x)/\prod_{\ell\notin K}x_\ell\).
+The permanent is positive on \(\D_n\), by the same bound with \(k=0\)
+and weighted AM--GM, so the polynomials here are nonzero.
+
+For \(k=1\), the differentiated polynomial is
+\(\sum_i b_i\prod_{r\ne i}L_r(x)\). Weighted AM--GM with the column
+entries \(b_i\) shows that this is at least \(\prod_r L_r(x)^{1-b_r}\).
+For \(b_r<1\), further AM--GM on \(L_r\) with weights
+\(a_{r\ell}/(1-b_r)\) gives
+\[
+ \prod_r L_r(x)^{1-b_r}
+   \ \ge\ \exp\!\left(\sum_r g(b_r)\right)\prod_{\ell\notin K}x_\ell.
+\]
+Rows with \(b_r=1\) have exponent zero and can be omitted. The exponents
+of the \(x_\ell\) are one by the column sums. Hence if
+\(\per(A)\le\per(U_n)\), the \(n-1\) off-diagonal entries \(x_i\) in
+every column, and by transposition every row, satisfy
+\begin{equation}\label{eq:k1}
+  F(x):=\sum_i g(x_i)\le \Theta_n
+       :=\log\!\left(\frac{\per(U_n)}{\vdw{n-1}}\right).
+\end{equation}
+
+\begin{lemma}\label{lem:outer7}
+If \(A\in\D_7\) and \(\per(A)\le\per(U_7)\), then
+\(s^2<3851631/5000000\).
+\end{lemma}
+\begin{proof}
+Set \(v_0=550233/5000000\), \(c=1/6+v_0=4150699/15000000\).
+We minimize \(F\) on the compact slice of the six-coordinate simplex
+where \(\sum_i x_i^2=c\). Since \(c<1\) and \(c\ne1/j\) for
+\(j=1,\ldots,6\), each point has all coordinates less than one and at
+least two distinct positive coordinates. The gradients of the sum and
+squared-sum constraints, restricted to its support, are independent.
+At a minimizer on that support, \(g'(x_i)=\lambda+2\eta x_i\).
+Because \(g'''(x)>0\), \(g'(x)\) is strictly convex and can meet this
+line in at most two points. If the smaller root \(a\) occurs twice,
+the direction exchanging two coordinates of value \(a\) is tangent to
+both constraints. The Lagrangian Hessian along it is negative since
+\(g''(a)<(g'(b)-g'(a))/(b-a)=2\eta\), contradicting the second-order
+necessary condition.
+
+The minimizer thus has \(5-p\) zeros, one smaller coordinate \(a\), and
+\(p\) larger coordinates \(b\). Solving the constraints gives
+\[
+  \Delta_p=p(p+1)c-p,\qquad
+  a=\frac{1-\sqrt{\Delta_p}}{p+1},\qquad
+  b=\frac{1+\sqrt{\Delta_p}/p}{p+1}.
+\]
+For \(p=1,\ldots,5\) the only case with \(0<\Delta_p<1\) is \(p=3\),
+where \(\Delta_3=400699/1250000\). The verifier brackets this square
+root with rational endpoints of width \(10^{-12}\). It bounds \(g(a)\)
+and \(g(b)\) below using the nonnegative tail of
+\(g(t)=-t+\sum_{j\ge2}t^j/[j(j-1)]\) after degree 45. The
+degree-50 partial sum of \(\log(1-t)=-\sum_{j\ge1}t^j/j\) is an
+upper bound on \(\Theta_7=\log(103/240)\) at \(t=137/240\).
+The rational strict comparison succeeds with margin exceeding
+\(3.20\cdot10^{-8}\) (Appendix~\ref{sec:replay}).
+
+If a column had variance at least \(v_0\), its segment to the uniform
+six-coordinate point would meet the slice. On this segment \(F\) is
+nondecreasing away from the uniform point by convexity and Jensen's
+inequality. This would contradict \eqref{eq:k1}. Summing the strict
+variance bounds gives \(s^2<7v_0\).
+\end{proof}
+
+\section{Two-column confinement at order eight}\label{sec:outer8}
+
+\begin{lemma}\label{lem:outer8}
+If \(A\in\D_8\) and \(\per(A)\le\per(U_8)\), then \(s^2<586214/10^6\).
+Also, with \(r_i=\sum_j e_{ij}^2\) and \(c_j=\sum_i e_{ij}^2\),
+one has \(r_i,c_j<1/9\) and \(-1/7\le e_{ij}<1/3\) for \(i\ne j\).
+\end{lemma}
+
+We give the analytic reduction followed by the interval comparison. Use
+\(m=n-1\), \(\mu=1/m\) and
+\[
+  h(z)=\frac{-\log(1-z)-z}{z^2},\qquad
+  v_*=\frac{\Theta_n-mg(\mu)}{h(\mu)}.
+\]
+For \(0<z<1\) the quadratic coefficient of \(g(x)\) relative to
+its tangent at \(z\) is at least \(h(z)\). Indeed, the coefficient is
+the integral of \((1-t)g''(z+t(x-z))\) from \(0\) to \(1\), minimized at
+\(x=0\) since \(g''\) is increasing. Evaluating the coefficient there
+gives \(h(z)\), and the endpoint \(x=1\) follows by continuity.
+Thus \eqref{eq:k1} gives \(r_i,c_j\le v_*\).
+At \(n=8\) the interval bound gives \(v_*<1/9\). For each off-diagonal
+entry, the other six entries in its column sum to \(-e_{ij}\), so
+\(e_{ij}^2\le (6/7)c_j\); nonnegativity also gives \(e_{ij}\ge-1/7\).
+
+\subsection{Capacity with a distribution on unordered pairs}
+
+Fix two columns \(u,v\), put \(b_i=u_i+v_i\), and set
+\(S_{ij}=u_i v_j+v_i u_j\) for \(i\ne j\) and \(S_{ii}=0\).
+Let \(Q\) be symmetric and nonnegative with zero diagonal, with
+row sums \(b\), and with \(Q_{ij}=0\) whenever \(S_{ij}=0\). The
+coefficients \(Q_{ij}\) for \(i<j\) sum to one. Apply AM--GM to the
+terms of \(q=\sum_{i<j}S_{ij}\prod_{r\notin\{i,j\}}L_r(x)\) with these
+weights. The exponent of \(L_r\) is \(1-b_r\), and applying the row-wise
+AM--GM from Section~\ref{sec:outer7} gives
+\begin{equation}\label{eq:k2}
+ \log\per(A)\ge
+ \log\vdw{n-2}-\langle u,v\rangle+\sum_i g(b_i)-\mathcal R(Q),
+ \qquad
+ \mathcal R(Q)=\sum_{i<j} Q_{ij}\log\frac{Q_{ij}}{S_{ij}}-\langle u,v\rangle .
+\end{equation}
+Terms of weight zero are omitted. The required marginal is the
+probability that a row belongs to the chosen unordered pair, namely \(b_r\).
+
+Set \(w_i=2u_iv_i\), \(W=\sum_i w_i\), \(S_2=\sum_i w_i^2\).
+Then \(S\one=b-w\) and \(\sum_{i<j}(Q_{ij}-S_{ij})=W/2\).
+Consequently \(\mathcal R(Q)=\sum_{i<j}S_{ij}
+\phi((Q_{ij}-S_{ij})/S_{ij})\), where
+\(\phi(t)=(1+t)\log(1+t)-t\) for \(t\ge-1\), by continuity at \(-1\).
+Again the summands with \(S_{ij}=0\) are zero.
+
+If \(W=0\), use \(Q=S\). For \(0<W\) and \(\max_i w_i<W/2\), define
+\[
+  Q=S+R,\qquad
+  R_{ij}=\beta w_iw_j\left(\frac{1}{W-2w_i}+\frac{1}{W-2w_j}\right)
+  \quad(i\ne j),\qquad
+  \beta=\left(1+\sum_i\frac{w_i}{W-2w_i}\right)^{-1}.
+\]
+Take \(R_{ii}=0\). Summing verifies \(R\one=w\). For distinct \(i,j\),
+\(\beta[(W-2w_i)^{-1}+(W-2w_j)^{-1}]\le 2/W\), by retaining the
+\(i,j\) summands in \(\beta^{-1}\). If \(w_i=W/2\), the single hub
+construction \(R_{ij}=R_{ji}=w_j\) for \(j\ne i\) satisfies
+the same bounds. In all these cases \(R_{ij}\le2w_iw_j/W\) and
+\(R_{ij}\le S_{ij}\) by \(S_{ij}\ge\sqrt{w_iw_j}\).
+For \(0\le x\le1\), \(\phi(x)\le (2\log 2-1)x^{3/2}\), by
+monotonicity of \(\phi(x)/x^{3/2}\) from its integral representation.
+Finally,
+\[
+ \sum_{i<j}\frac{R_{ij}^{3/2}}{\sqrt{S_{ij}}}
+ \le\sqrt{2/W}\sum_{i<j} R_{ij}\frac{\sqrt{w_i}+\sqrt{w_j}}2
+ =\frac{\sum_i w_i^{3/2}}{\sqrt{2W}}\le\sqrt{S_2/2}.
+\]
+Thus the coefficient of \(\sqrt{S_2}\) in this case can be taken as
+\((2\log 2-1)/\sqrt2\).
+
+\subsection{A dominant overlap and the interval bound}
+
+Suppose the dominant overlap occurs at row \(i\), with \(w=w_i>W/2\).
+Put \(a=u_i\), \(b=v_i\) with \(a\ge b\) after swapping the columns,
+\(z=a+b\), \(t=W/w\), \(d=2-t\),
+\(B=2(1-z)+dw\), and \(\alpha=dw/B\).
+Here \(B=\sum_{j,k\ne i}S_{jk}>0\) and \(0<\alpha\le1\). Define
+\[
+  Q_{jk}=(1-\alpha)S_{jk}\quad (j,k\ne i),\qquad
+  Q_{ij}=Q_{ji}=S_{ij}+w_j+\eta_j,\qquad
+  \eta_j=\alpha\sum_{k\ne i,j}S_{jk}.
+\]
+For \(j\ne i\) the deleted weight \(\eta_j\) is restored on the hub
+edge and the row gains \(w_j\). The hub gains \(W-w+\alpha B=w\).
+Support is preserved because \(a,b>0\), so \(S_{ij}=0\) forces
+\(u_j=v_j=0\). Therefore \eqref{eq:k2} applies.
+
+For completeness, the interval calculation uses four variables
+\((z,a,t,\rho)\) with \(\rho=\max_{j\ne i}w_j/w\).
+The prescribed zeros in the two columns leave at most \(n-3\) other
+nonzero overlaps, so
+\[
+  1\le t\le2,\qquad (t-1)/(n-3)\le\rho\le t-1,\qquad
+  S_2/w^2\ge 1+\rho^2+(t-1-\rho)^2/(n-4).
+\]
+Let \(r_a=\alpha(1-b)/b\), \(r_b=\alpha(1-a)/a\), so \(r_a\ge r_b\).
+Write \(\psi(\alpha)=\phi(-\alpha)\) and
+\(H(x,r)=(\phi(r+x)-\phi(r))/x\), extended by continuity at \(x=0\).
+Then \(\mathcal R(Q)/\sqrt{S_2}\) is at most
+\begin{equation}\label{eq:star}
+ \frac{\dfrac d2\left(\dfrac{\phi(r_a)}{r_a}+
+                  \dfrac{\phi(r_b)}{r_b}+\dfrac{\psi(\alpha)}{\alpha}\right)
+          +(t-1)H(\sqrt{\rho},r_a)}
+      {\sqrt{1+\rho^2+(t-1-\rho)^2/(n-4)}}.
+\end{equation}
+To see this, write
+\(\eta_j=\alpha u_j(1-b-v_j)+\alpha v_j(1-a-u_j)\).
+Each component sums over \(j\ne i\) to \(dw/2\); its ratio to \(b u_j\)
+or \(a v_j\) is bounded by \(r_a\) or \(r_b\), respectively.
+Convexity applied with weights \(b u_j/S_{ij}\) and \(a v_j/S_{ij}\),
+then monotonicity of \(\phi(r)/r\), bounds the hub contribution from
+\(\eta_j\) alone. For the additional \(w_j\) the secant slope is at
+most \(H(\sqrt\rho,r_a)\), since \(w_j/S_{ij}\le\sqrt\rho\) and
+\(\eta_j/S_{ij}\le r_a\). The remaining edges contribute
+\((B/2)\psi(\alpha)\), yielding \eqref{eq:star}.
+
+The row version of \eqref{eq:k1} and Jensen's inequality give
+\[
+ g(a)+g(z-a)+(m-2)g\!\left(\frac{1-z}{m-2}\right)\le\Theta_n,\qquad
+ 0\le z/2\le a\le z\le1 .
+\]
+Jensen's inequality also bounds \(a\) and \(z\) individually by
+testing the other \(m-1\) entries at their mean and the two selected
+entries at their common mean, respectively. The two resulting
+one-variable lower bounds are increasing above their uniform points.
+The interval checker encloses \eqref{eq:star} on this four-variable
+domain with outward-rounded 30-digit interval arithmetic.
+It bisects boxes, discards infeasible boxes using interval tests, and
+prunes boxes whose upper endpoint is no larger than a running value.
+The final bound is the maximum of that running value and the largest
+upper endpoint left in the queue.
+The continuous extension of each divided difference is used at zero.
+Let \(C\) be the larger of the certified upper endpoint and the
+non-dominant coefficient \((2\log 2-1)/\sqrt2\).
+
+\subsection{Averaging and the strict comparison}
+
+Let \(M(A)\) be the average of
+\(\log\vdw{n-2}-\langle u,v\rangle+\sum_i g(u_i+v_i)\) over the
+\(\binom n2\) unordered column pairs. At \(U_n\),
+\[
+ M(U_n)=\log\vdw{n-2}-(n-2)\mu^2+2g(\mu)+(n-2)g(2\mu).
+\]
+In each row the pairs including the diagonal have base sum \(\mu\);
+the others have base sum \(2\mu\). The linear changes vanish in both
+groups. The squared changes sum to \(r_i\) and \((n-3)r_i\) in the
+two groups, respectively. The average of \(-\langle u,v\rangle\)
+increases by \(s^2/(nm)\). Using the quadratic lower bound on \(g\) at
+both base sums gives
+\[
+ M(A)\ge M(U_n)+C_gs^2,\qquad
+ C_g=\frac{2h(\mu)+2(n-3)h(2\mu)+1}{nm}.
+\]
+For a row of \(A\), Cauchy--Schwarz on its \(m\) off-diagonal
+squared entries shows that
+\(4\sum_{j<k}a_{ij}^2 a_{ik}^2\le2(1-1/m)(\mu+r_i)^2\).
+Summing and using \(r_i\le v_*\) yields
+\[
+  \operatorname{Avg}_{u,v}\sqrt{S_2}
+  \le\sqrt{A_0+A_1s^2},\qquad
+  (A_0,A_1)=\frac{4(m-1)}{nm^2}(n\mu^2,2\mu+v_*).
+\]
+By \eqref{eq:k2}, a competitor must satisfy
+\[
+ C_gs^2\le \log\per(U_n)-M(U_n)+C\sqrt{A_0+A_1s^2}.
+\]
+The verifier bounds the largest possible \(s^2\) by solving this
+quadratic inequality with outward rounding (when the left side minus
+the constant is negative the bound is immediate). At \(n=8\) the
+strict comparison \(s^2<586214/10^6\) passes using a budget of
+25,000 boxes. This completes Lemma~\ref{lem:outer8}. The rounded-to-nearest
+display \(0.586213\) in an earlier record is below the computed upper
+endpoint; the strict rational bound is the one used throughout this proof.
+
+\section{Invariant Gram forms and interpolation}\label{sec:invariants}
+
+Simultaneous relabeling of rows and columns, together with transpose,
+acts on \(T_n\) as \(G_n=S_n\times C_2\). The polynomial
+\(P_n(E)=\per(U_n+E)-\per(U_n)\) is invariant under this action.
+It has zero constant and linear terms. For the latter, all
+off-diagonal permanent cofactors agree at \(U_n\) by relabeling, and
+the sum of the entries of \(E\) is zero.
+
+The Gram construction uses group averaging in the spirit of
+\cite{GatermannParrilo}. For a block, the file specifies a partition
+of \(n\), a transpose sign \(\tau\in\{-1,1\}\), and edge monomials
+\(p_j(E)\), each a product of off-diagonal entries. Fill the Young
+diagram in row order. Take the permutations within rows with trivial
+signs and the permutations within columns with their permutation
+signs. Denote the larger of these groups by \(H_i\), the other by
+\(H_o\), and multiply their signs to obtain \(\zeta(h_o,h_i)\).
+For a relabeling \(g\in S_n\), the \(j\)-th feature is
+\[
+ F_j(g,E)=\sum_{h_o\in H_o,\ h_i\in H_i}\!\zeta(h_o,h_i)
+  \left[p_j(gh_oh_iE)+\tau p_j((gh_oh_iE)^{\mathsf T})\right].
+\]
+The relabeling convention in a monomial sends an edge \((a,b)\) to
+\((g(a),g(b))\). The block polynomial
+\begin{equation}\label{eq:block}
+ \frac1{n!}\sum_{g\in S_n} F(g,E)^{\mathsf T}M F(g,E)
+\end{equation}
+is invariant and a sum of squares if \(M\succeq0\). Invariance follows
+from the sum over relabelings and the common transpose sign within
+the block. Both certificates use sums \(\sigma_0,\sigma_1\) of such
+forms, with feature degrees at most four and three, respectively.
+
+Let \(N_d\) be the dimension of homogeneous invariant polynomials of
+degree \(d\) on \(T_n\). These dimensions can be computed by averaging
+the degree-\(d\) symmetric-power characters over \(G_n\). For \(n\ge3\)
+the row and column sum map on the off-diagonal entries has image the
+pairs of sum vectors with equal totals. Thus the character on \(T_n\)
+is the number of fixed directed off-diagonal edges minus \(2f-1\)
+for a relabeling with \(f\) fixed vertices, and minus \(1\) when the
+relabeling is followed by transpose. In the latter case the trace
+on the two unrestricted sum-vector spaces is zero, and the
+one-dimensional total-difference quotient has trace \(-1\).
+For each element \(g\), the symmetric-power traces \(a_d(g)\) follow
+from \(a_0=1\) and
+\[
+ d\,a_d(g)=\sum_{k=1}^d \operatorname{tr}(g^k|T_n)a_{d-k}(g).
+\]
+The verifiers evaluate the character average exactly. The resulting
+dimensions are
+\[
+\begin{array}{c|rrrrrrr|r}
+ n\backslash d &2&3&4&5&6&7&8&\text{total}\\ \hline
+ 7&2&4&18&54&241&897&3683&4899\\
+ 8&2&4&19&60&301&1325&6612&8323
+\end{array}
+\]
+and \(N_1=0\) for both orders.
+
+For each degree evaluate at the first \(N_d\) members of a fixed list
+of integer tangent matrices, with a possible nonzero rescaling of each
+matrix or row. Full rank of this evaluation map makes it injective
+on the invariant space. A matrix \(V\) of evaluations has full row
+rank if there is a matrix \(W\) such that
+\(\rho=\dbl{I-VW}_\infty<1\). The inverse follows from the
+Neumann series, giving \(\dbl{(VW)^{-1}}_\infty\le1/(1-\rho)\).
+Thus testing the finite evaluation system has a polynomial
+consequence over the entire real tangent space. Rank is a checked
+condition on the chosen nodes.
+
+\section{The order-seven certificate}\label{sec:inner7}
+
+The order-seven archive supplies rational Gram entries with common
+denominator \(2^{90}\). It has 29 blocks for \(\sigma_0\) and
+27 for \(\sigma_1\). The verifier proves strict positive definiteness
+of each block using an invertible rational triangular congruence
+and integer strict diagonal dominance with positive diagonal.
+The archive's matrices therefore define nonnegative polynomials
+\(\sigma_0,\sigma_1\). With \(r=22/25\) and \(\varepsilon=10^{-4}\), define
+their residual polynomial
+\[
+ R(E)=P_7(E)-\varepsilon s^2-\sigma_0(E)-(r^2-s^2)\sigma_1(E).
+\]
+It can have degree eight because of the Gram terms, even though the
+permanent has degree seven. Its homogeneous residuals \(R_d\) start
+at degree two. Their evaluation vectors \(z_d\) are computed by
+integer orbit and permanent evaluations, integer accumulators, and
+rational operations.
+
+To bound each \(R_d\) globally on the ball, the checker uses the
+degree-\(d\) orbit products from \(\sigma_0\) as candidate basis
+elements. It divides each product by an upper bound on its sum of
+absolute coefficients. This bound is formed from the signed orbit
+feature coefficient bounds, with a factor of two for off-diagonal
+Gram entries. Each normalized product \(f\) then satisfies
+\(|f(E)|\le s^d\). Numerical column pivoting selects \(N_d\)
+such products. The checker encloses their square evaluation matrix
+\(V_d\) by directed rounding. For an approximate inverse \(W_d\)
+viewed as a matrix of exact dyadic entries, the directed-rounding
+test gives \(\rho_d^+\ge\dbl{I-W_dV_d}_\infty\) with \(\rho_d^+<1\).
+It also gives \(w_d^+\ge\dbl{W_d}_\infty\). Consequently the
+selected products are a basis, and the coefficients of \(R_d\)
+have \(\ell_1\) norm at most \(N_d w_d^+\dbl{z_d}_\infty/(1-\rho_d^+)\).
+
+The final bound is an exact rational sum,
+\[
+ \delta=\sum_{d=2}^8
+      \frac{N_d w_d^+}{1-\rho_d^+}\,\dbl{z_d}_\infty r^{d-2}
+       < 7.71\cdot10^{-8}<10^{-4}.
+\]
+It implies \(|R(E)|\le\delta s^2\) for \(s\le r\), and hence
+\begin{equation}\label{eq:gap7}
+ P_7(E)\ge(\varepsilon-\delta)s^2\qquad (E\in T_7,\ s\le r).
+\end{equation}
+The interval conversion reconstructs signed orbit sums by
+sign and magnitude, then uses separate downward and upward rounding
+passes. The replay includes exact rational comparisons on 618,026
+live entries as a diagnostic, alongside the verified enclosure
+and rank bound for every degree. No semidefinite solver is required
+to verify the archive.
+
+\section{The order-eight certificate}\label{sec:inner8}
+
+The order-eight certificate applies to the set
+\[
+ E\in T_8,\qquad s^2\le59/100,\qquad
+ -1/7\le e_{ij}\le1/3\ (i\ne j),\qquad r_i,c_j\le1/9.
+\]
+For \(1\le k\le3\) and \(0\le m\le3-k\) the localizing polynomials are
+\begin{align*}
+ L_{km}^{(1)} &=(s^2)^m\sum_{i\ne j}(1/7+e_{ij})e_{ij}^{2k},\\
+ L_{km}^{(2)} &=(s^2)^m\sum_{i\ne j}(1/7+e_{ij})(1/3-e_{ij})e_{ij}^{2k},\\
+ L_{km}^{(3)} &=\frac{(s^2)^m}{2}
+   \left(\sum_i(1/9-r_i)r_i^k+\sum_j(1/9-c_j)c_j^k\right).
+\end{align*}
+These 18 polynomials are invariant, have degree at most eight,
+and are nonnegative on the domain. With their stored positive rational
+multipliers \(\lambda_\ell\), the certified identity on \(T_8\) is
+\begin{equation}\label{eq:cert8}
+ P_8(E)-10^{-6}s^2
+   =\sigma_0(E)+(59/100-s^2)\sigma_1(E)
+             +\sum_{\ell=1}^{18}\lambda_\ell L_\ell(E).
+\end{equation}
+The archive stores 42 nearby rational blocks for \(\sigma_0\)
+and 36 for \(\sigma_1\), with 1,634 and 300 feature coordinates
+and 41,157 upper-triangular entries of denominator \(2^{96}\).
+The verification below establishes an exact identity for corrected
+positive definite blocks.
+
+\subsection{Exact data and the correction bound}
+
+At the 6,612 tangent nodes, the largest permitted entry magnitude
+is 512. Raw orbit products are integer dot products. The optimized
+kernel first evaluates the inner signed monomial sums, then uses a
+signed coset incidence matrix \(M_o\) for the outer group. For
+vectors \(C_j\) of the inner coset sums it computes
+\(C_i^{\mathsf T}(M_o^{\mathsf T} M_o)C_j\). A second implementation
+forms the full orbit vectors and computes their dot products
+using base-\(2^{18}\) limbs. The two implementations agreed on
+all 42 feature blocks at twelve nodes.
+The inner monomial sums fit exactly in binary64, since
+\(2|H_i|512^4<2^{53}\). The 128-bit accumulation of each Gram
+value is bounded in absolute value by
+\(40320(2|H_o||H_i|512^4)^2<2^{121}\), using
+\(|H_o||H_i|\le40320\) from the trivial intersection of the
+row and column subgroups.
+
+The permanent coefficients are computed by the independent exact
+Gray-code Ryser kernel for \(\per(J-I+tE)\). Its coefficient of degree
+\(d\) is \(7^{8-d}\) times that of \(\per(U_8+tE)\).
+Direct enumeration of derangements cross-checks evaluations at eight
+nonzero \(t\) values at each of three nodes. The residual uses
+256-bit integer accumulation with checked widths for Gram products,
+and arbitrary-precision rationals for the remaining terms.
+
+Write the resulting affine evaluation system as \(Vx=b\), with the
+localizer weights fixed. Split it by parity of degree, yielding
+systems of size \(6934\times29834\) and \(1389\times11323\).
+Divide each row by the node's Frobenius norm to the relevant degree
+and a positive equilibration scale. Rescale each Gram block
+by positive dyadic feature scales through diagonal congruence. An
+off-diagonal variable represents the corresponding rescaled entry
+divided by \(q=\mathrm{fl}(1/\sqrt2)\). All of these operations
+define invertible changes of coordinates.
+
+Treat each entry of a proposed right inverse \(W\) as an exact
+dyadic number. The checker obtains \(\rho\ge\dbl{I-VW}_\infty\)
+with \(\rho<1\), as detailed below. For the stored blocks \(x_0\)
+and the exact residual vector \(z=b-Vx_0\), the correction
+\(\Delta x=W(VW)^{-1}z\) satisfies
+\[
+ V(x_0+\Delta x)=b,\qquad
+ \dbl{\Delta x}_\infty\le
+ \dbl{Wz}_\infty+\dbl{W}_\infty\frac{\rho}{1-\rho}\dbl{z}_\infty .
+\]
+The second bound follows by subtracting the identity term of the
+Neumann series. Because the number of independent equations equals
+the invariant dimension, the corrected evaluations prove
+\eqref{eq:cert8} as a polynomial identity.
+
+\subsection{Numerical enclosure and strict positivity}
+
+The linear algebra for proposing \(W\) uses binary64. Verification
+recomputes the unscaled residual exactly and encloses the effects
+of scaling and of the numerical products and norm reductions.
+Write \(u=2^{-53}\) for the unit roundoff and \(V_f\) for the
+converted and scaled evaluation matrix. Its entries have
+a \(64u\) relative allowance for operations on exact Gram values,
+using sign-magnitude conversion with no cancellation. Exact zero
+entries are preserved, and each individual Gram coordinate contributes
+at most once to each row. The checker uses the dot-product error
+bound \(\gamma_{2p}=2pu/(1-2pu)\) at product length \(p\).
+It checks dimensions \(\le60000\), feature and equilibration scales
+between \(2^{-100}\) and \(2^{100}\), and finite array entries
+below \(2^{150}\) in magnitude and at least \(2^{-400}\) when nonzero.
+The exponent restrictions ensure that the binary64 products and
+partial sums in these bounds are in the normal range when nonzero.
+In particular, the dyadic operands have denominator exponents at
+most 452. The slack includes a \(2^{-34}\) allowance for the
+products, input errors, and subsequent reductions, and an additive
+\(2^{-800}\) term. For the defect, the allowance for the scaling and
+product is bounded by \(2^{-34}\dbl{V_f}_\infty\dbl{W}_\infty\)
+in addition to the inflated measured defect norm. The same model
+encloses the residual and correction products. This part of the
+check assumes standard IEEE binary64 arithmetic for the CPU
+matrix products.
+
+For a block of size \(d\) in the scaled coordinates, the spectral
+norm of its perturbation is at most \(d\dbl{\Delta x}_\infty\),
+since \(q\le1\). For each block the verifier subtracts a strictly
+larger dyadic diagonal shift from the scaled rational matrix.
+Integer strict diagonal dominance after an invertible rational
+triangular congruence proves the shifted matrix positive definite.
+Thus the exact correction preserves positivity and
+\begin{equation}\label{eq:gap8}
+ P_8(E)\ge10^{-6}s^2
+\end{equation}
+on the certified set.
+
+\section{Global conclusion and scope}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+For \(n=7\), Lemma~\ref{lem:outer7} places any competitor strictly
+inside the ball of \eqref{eq:gap7}, with squared-radius overlap
+\(484/625-3851631/5000000=20369/5000000>0\).
+For \(n=8\), Lemma~\ref{lem:outer8} places it in the domain of
+\eqref{eq:cert8}, with squared-radius overlap
+\(59/100-586214/10^6=3786/10^6>0\).
+In either case the certified gap is positive when \(s>0\), which
+contradicts \(\per(A)\le\per(U_n)\). Thus the only competitor is
+\(U_n\), where the stated values are attained.
+\end{proof}
+
+The two theorems cover every real matrix in their stated domains.
+The finite computations certify analytic inequalities, polynomial
+rank, and Gram positivity. Replays on independently generated
+nodes or with the independent checking path are computational
+cross-checks. The end-to-end proofs remain computer-assisted and
+await external review.
+
+\paragraph{Open problem.}
+Prove or disprove the minimum and uniqueness statement for
+arbitrary \(n\). The project has separate results for
+\(2\le n\le6\) and its Round~11 argument treats
+\(n\ge2\cdot10^{19}\). The general statement for
+\(9\le n<2\cdot10^{19}\) remains unresolved in the project.
+The certificate and confinement arguments given here establish
+the two finite orders in Theorem~\ref{thm:main}.
+
+\appendix
+\section{Certificate versions and replay}\label{sec:replay}
+
+The verifier and data baseline is the repository revision
+\code{dccc26908568b444f9f4cd2463846639fe8a3a24}. The
+paths below are relative to \code{problems/0002-zero-diagonal-permanent}.
+Use the files at this baseline with Python assertions enabled.
+The running times below are observations and vary with the compiler,
+BLAS and hardware.
+
+\subsection{Data provenance}
+
+\noindent\textbf{Order seven.}
+\code{round6/data/n7_deg8_exact_cert.json.gz}\\
+Git blob \code{c9c2ed606672232ba260654b70d3815202ca9dff}\\
+SHA-256 \code{8538565692b721bd86aa25d8c76e3e72dda471662c1d5af47b31b41435e29641}
+
+\smallskip
+\noindent\textbf{Order eight.}
+\code{round12/n8_degree8_certificate.json.gz}\\
+Git blob \code{ae756ed77ae929804568e7cdbc403b26ebaf8955}\\
+SHA-256 \code{6fa1356ade0b7044b97b3ce8a8cd4b840405bd9acb74a38128335ce6449f1afe}
+
+The order-seven file is the original Round~6 Gram archive, checked
+with the repaired Round~7 verifier. The order-eight file is the
+full-degree Round~12 certificate. The accompanying outer verification
+uses the unordered-pair correction from Round~9 and the strict
+rational comparison used in Round~10.
+
+\subsection{Commands}
+
+The Windows configuration uses 64-bit CPython 3.13.18, Zig 0.17.1,
+NumPy 2.5.5, SciPy 1.18.1, SymPy 1.14.0, python-flint 0.9.0,
+threadpoolctl 3.8.0 and mpmath 1.3.0. The repository's
+\code{round10/REPRODUCE.md} and \code{round12/REPRODUCE.md}
+give the original environment and runs. The order-eight replay
+uses about 8 GiB of available RAM and requires space for a fresh
+cache. The OpenMP header stub selects the serial compilation path
+for the C++ kernels, and the order-eight Python driver schedules
+point ranges itself.
+
+\begin{samepage}
+\begin{verbatim}
+$b = Join-Path $env:TEMP ('minc44-' + [Guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Force $b | Out-Null
+Set-Content -Encoding ascii (Join-Path $b 'omp.h') '/* Serial fallback. */'
+$n7 = Join-Path $b 'n7.dll'
+$n8 = Join-Path $b 'n8.dll'
+$q8 = Join-Path $b 'exact-q.dll'
+$cache = Join-Path $b 'independent'
+$cert = 'round12/n8_degree8_certificate.json.gz'
+\end{verbatim}
+\end{samepage}
+
+\noindent Check order seven. The strict rounding option is required
+because this checker changes the hardware rounding mode.
+
+\begin{verbatim}
+$env:OPENBLAS_NUM_THREADS = '4'
+python -m ziglang c++ -O3 -frounding-math -Wno-unknown-pragmas `
+  -I $b -shared round7/verification/exact_orbit_n7_int128_v2.cpp -o $n7
+python round7/verification/verify_round7_n7.py `
+  round6/data/n7_deg8_exact_cert.json.gz $n7
+\end{verbatim}
+
+\noindent For order eight, regenerate the exact orbit cache from the
+certificate's basis and the independent node seed. The fast-math flag
+below applies to the orbit kernel, where the integer-valued
+computations used by certification are within their exact bounds.
+
+\begin{verbatim}
+$env:OPENBLAS_NUM_THREADS = '2'
+python -m ziglang c++ -O3 -march=native -ffast-math `
+  -Wno-unknown-pragmas -I $b -shared round12/degree8_orbits.cpp -o $n8
+python -m ziglang c++ -O3 -march=native -Wno-unknown-pragmas `
+  -I $b -shared round9/code/n8_deg6_orbit.cpp -o $q8
+python round12/build_degree8.py --lib $n8 --cache $cache --basis $cert `
+  --node-seed 2026112999 --exact --cap 40 --limit 6612 --threads 16
+python round12/certify_degree8.py --cache $cache --certificate $cert `
+  --lib $n8 --q-lib $q8 --threads 12
+python round9/verification/verify_r8_1_strict_interval.py --order 8
+
+@'
+import runpy
+d = runpy.run_path('round9/verification/verify_r8_1_strict_interval.py')
+v = d['exact_k1_iv'](8)[2]
+assert v.b < d['iv'].mpf(1)/9
+'@ | python -
+\end{verbatim}
+
+Use the newly generated cache and check the exit status of
+each command. Numerical proposals may differ across CPU libraries.
+The strict enclosure and positivity inequalities are the acceptance
+conditions.
+
+\subsection{Independent verification records}
+
+At order seven, the repaired verification used 3,683 fresh
+evaluation nodes (seed \code{20260707}) distinct from the
+construction nodes. It checked the strict outer overlap,
+all 56 Gram blocks (1,256 pivots and 22,101 stored rational entries),
+and the invariant dimensions through degree eight. The exact rational
+comparison gave \(\delta\) approximately \(7.709274\cdot10^{-8}\).
+The repository records a 565.61-second original repaired replay
+and a 387.45-second Windows replay in Round~10.
+
+At order eight the generating basis and node seeds were
+\code{2026112912} and \code{2026112913}, respectively.
+The independent replay uses node seed \code{2026112999}. The
+recorded run regenerated all 6,612 exact nodes in
+119.5 seconds. The full verification ran in 39.5 seconds,
+and again in 37.7 seconds with extra exponent checks.
+Its defect bounds were below \(4.667\cdot10^{-4}\) and
+\(3.334\cdot10^{-5}\) for the even and odd systems,
+respectively. The loss in the smallest scaled Gram eigenvalue
+was bounded above by \(2.946\cdot10^{-14}\).
+The independent-node rank check, limb-kernel comparison
+and direct derangement check address different parts of the proof.
+
+The order-eight outer verifier's 25,000-box computation ran in
+50.45 seconds in the Round~12 record. It checks the strict inequality
+against \(586214/10^6\) directly. Midpoint values guide pruning, and
+each pruned feasible box is accounted for by the running value.
+
+\paragraph{Replay during preparation of this draft.}
+The order-seven verifier passed in 367.21 seconds with all
+618,026 interval diagnostics and the same rational residual
+bound to the displayed precision. The order-eight replay
+regenerated the independent-node cache and passed in 43.3 seconds
+for the checking stage. The even and odd defect bounds were below
+\(4.673\cdot10^{-4}\) and \(3.337\cdot10^{-5}\), with eigenvalue loss
+below \(2.950\cdot10^{-14}\). The exterior replay passed in
+47.98 seconds, and a separate outward-rounded check gave
+\(v_*<0.105610<1/9\).
+
+\paragraph{Source of the conjecture statement.}
+The wording was checked against Cheon and Wanless's author-hosted
+restatement \cite[p.~334]{CheonWanless}. The publisher link for Minc's
+1987 survey did not provide access to the full text during preparation.
+
+\begin{thebibliography}{9}
+\bibitem{Minc}
+H. Minc, Theory of permanents 1982--1985,
+\emph{Linear and Multilinear Algebra} \textbf{21} (1987), 109--148.
+\href{https://doi.org/10.1080/03081088708817786}{doi:10.1080/03081088708817786}.
+
+\bibitem{CheonWanless}
+G.-S. Cheon and I. M. Wanless,
+An update on Minc's survey of open problems involving permanents,
+\emph{Linear Algebra and its Applications} \textbf{403} (2005), 314--342.
+\href{https://users.monash.edu.au/~iwanless/papers/permsurveyLAA.pdf}{Author's copy}.
+
+\bibitem{LondonMinc}
+D. London and H. Minc, On the permanent of doubly stochastic matrices
+with zero diagonal, \emph{Linear and Multilinear Algebra}
+\textbf{24} (1989), 289--300.
+\href{https://doi.org/10.1080/03081088908817922}{doi:10.1080/03081088908817922}.
+
+\bibitem{Gurvits}
+L. Gurvits, Van der Waerden/Schrijver--Valiant like conjectures and
+stable (aka hyperbolic) homogeneous polynomials: one theorem for all,
+\emph{Electronic Journal of Combinatorics} \textbf{15} (2008), R66.
+\href{https://arxiv.org/abs/0711.3496v2}{arXiv:0711.3496v2}.
+
+\bibitem{GatermannParrilo}
+K. Gatermann and P. A. Parrilo, Symmetry groups, semidefinite programs,
+and sums of squares, \emph{Journal of Pure and Applied Algebra}
+\textbf{192} (2004), 95--128.
+\href{https://arxiv.org/abs/math/0211450}{arXiv:math/0211450}.
+\end{thebibliography}
+\end{document}
