@@ -30,14 +30,26 @@ Applying Gurvits (2008, Theorem 1.1) to $q_{j_1, j_2}$ and writing $-\frac{1}{2}
 
 ### 1.3 Strict Interval-Arithmetic Certification (`CERTIFIED`)
 
-Using Lemma R9-1 together with the 30-decimal-digit outward-rounded `mpmath.iv` branch-and-bound certifier (`verification/verify_r8_1_strict_interval.py`, zero `float64` trust), we obtain the unconditional bounds:
+The [public 30-digit interval checker](verification/verify_r8_1_strict_interval.py) checks the manuscript's strict order-eight bound $s^2<586214/10^6$ and the one-column variance bound $v_*<1/9$. With its default 25,000 boxes per order it returns the following outward-rounded rational thresholds for $s^2$ whenever $\operatorname{per}(A)\le\operatorname{per}(U_n)$.
 
-- $n = 7$: $\|A - U_7\|_F^2 \le \mathbf{0.596141}$
-- $n = 8$: $\|A - U_8\|_F^2 \le \mathbf{0.586213} < 0.62$
-- $n = 20$: $\|A - U_{20}\|_F^2 \le \mathbf{0.607821} < 0.62$
-- $n = 100$: $\|A - U_{100}\|_F^2 \le \mathbf{0.573144}$.
+| Order | Strict upper bound for $s^2$ |
+| ---: | ---: |
+| 7 | 0.594976 |
+| 8 | 0.585934 |
+| 9 | 0.584697 |
+| 10 | 0.587384 |
+| 12 | 0.595834 |
+| 15 | 0.604601 |
+| 20 | 0.608759 |
+| 30 | 0.605210 |
+| 50 | 0.593066 |
+| 100 | 0.573261 |
+
+Every box that survives the interval feasibility tests contributes to the upper bound until it is split. These checks certify the ten listed orders. A uniform threshold $s^2<0.62$ for all $n\ge7$ requires additional proof.
 
 ---
+
+The following sections record upstream historical checks. The public paper uses [the full degree-eight certificate](../round12/PROOF.md) for order eight.
 
 ## 2. Upgraded Theorem R8-7 (Fixed): Complete $n = 8$ Degree-6 SOS Proof with Global Residual Certification (`PROOF` / `CERTIFIED`)
 

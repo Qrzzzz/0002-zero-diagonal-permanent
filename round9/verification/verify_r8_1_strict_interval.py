@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Strict Interval-Arithmetic Certifier (mpmath.iv, 80-bit precision) for
+Strict Interval-Arithmetic Certifier (mpmath.iv, 30 decimal digits) for
 Theorem R8-1 (Fixed): Unconditional k=2 Double-Column Outer Confinement
 using the Unordered-Pair Weighted AM-GM proof (fixing the R8-1 ordered-coupling
 marginal bug).
@@ -15,11 +15,13 @@ import argparse
 import heapq
 import json
 import math
-import os
 import time
+from pathlib import Path
 from mpmath import iv, mp
 
-iv.dps = 30  # ~100-bit rigorous interval arithmetic
+iv.dps = mp.dps = 30
+ORDERS = (7, 8, 9, 10, 12, 15, 20, 30, 50, 100)
+ORDER_EIGHT_PAPER_BOUND = 586214  # Millionths.
 
 
 def subfact(n: int) -> int:
@@ -27,16 +29,6 @@ def subfact(n: int) -> int:
     for k in range(2, n + 1):
         d.append((k - 1) * (d[-1] + d[-2]))
     return d[n]
-
-
-def iv_upper(x) -> float:
-    """Guaranteed upper bound as float (rounded up via mpmath)."""
-    return float(mp.mpf(x.b) * (1 + mp.mpf("1e-15")) + mp.mpf("1e-30"))
-
-
-def iv_lower(x) -> float:
-    """Guaranteed lower bound as float (rounded down via mpmath)."""
-    return float(mp.mpf(x.a) * (1 - mp.mpf("1e-15")) - mp.mpf("1e-30"))
 
 
 def iv_phi_over_x(x_iv):
@@ -52,7 +44,8 @@ def iv_phi_over_x(x_iv):
         if t <= 0:
             return iv.mpf(0)
         if t < mp.mpf("1e-6"):
-            return iv.mpf([t / 2 - t * t / 6, t / 2])
+            lower = t_iv / 2 - t_iv**2 / 6
+            return iv.mpf([lower.a, (t_iv / 2).b])
         return ((1 + t_iv) * iv.log(1 + t_iv) - t_iv) / t_iv
 
     lo = eval_pt(x_iv.a)
@@ -73,7 +66,7 @@ def iv_psi_over_a(a_iv):
             return iv.mpf(1)
         t_iv = iv.mpf(t)
         if t < mp.mpf("1e-6"):
-            return iv.mpf([t / 2, t / 2 + t * t / 3])
+            return iv.mpf([(t_iv / 2).a, (t_iv / 2 + t_iv**2 / 3).b])
         return (t_iv + (1 - t_iv) * iv.log(1 - t_iv)) / t_iv
 
     lo = eval_pt(a_iv.a)
@@ -107,7 +100,7 @@ def iv_g(x_iv):
     """Rigorous interval enclosure of g(x) = (1-x)ln(1-x) for x in [0, 1]."""
     if x_iv.b >= 1:
         # g(1) = 0; only needed at interior points in our calls
-        return iv.mpf([min(mp.mpf(0), ((1 - iv.mpf(x_iv.a)) * iv.log(1 - iv.mpf(x_iv.a))).a), mp.mpf(0)])
+        return iv.mpf([(-1 / iv.e).a if x_iv.a < 1 else 0, 0])
     return (1 - x_iv) * iv.log(1 - x_iv)
 
 
@@ -131,7 +124,6 @@ def exact_k1_iv(n: int):
     m_iv = iv.mpf(m)
     c0_m = (m_iv ** 2) * (iv.log(m_iv / (m_iv - 1)) - 1 / m_iv)
     # gap_k1 = ln_per_Un - (ln_vdw_m + (m-1)*ln((m-1)/m)) = F_thresh - (m-1)*ln((m-1)/m)
-    # Wait: sum_{i!=j} g(1/m) = m * (1 - 1/m) ln(1 - 1/m) = (m-1) ln((m-1)/m).
     g_unif = (m_iv - 1) * iv.log((m_iv - 1) / m_iv)
     gap_k1 = F_thresh - g_unif
     v_max_iv = gap_k1 / c0_m
@@ -173,14 +165,14 @@ def exact_k1_iv(n: int):
     return ln_per_Un, F_thresh, v_max_iv, s2_k1_iv, M_ex_ub, s_max_ub
 
 
-def certify_C_star_iv(n: int, tol: float = 5e-4, max_boxes: int = 35000):
+def certify_C_star_iv(n: int, max_boxes: int):
     """
     100% RIGOROUS mpmath.iv branch-and-bound upper bound on C_star(n) over the
     entire continuous 4D domain (s, u, t, rho).
     """
     m = n - 1
     m_iv = iv.mpf(m)
-    ln_per_Un, F_thresh, v_max_iv, s2_k1_iv, M_ex_ub, s_max_ub = exact_k1_iv(n)
+    _, F_thresh, _, _, M_ex_ub, s_max_ub = exact_k1_iv(n)
 
     def box_infeasible_iv(sL, sU, uL, uU):
         if uL > sU or uU < sL / 2:
@@ -201,20 +193,20 @@ def certify_C_star_iv(n: int, tol: float = 5e-4, max_boxes: int = 35000):
         ds_min = min((gs * (iv.mpf(sL) - s0_iv)).a, (gs * (iv.mpf(sU) - s0_iv)).a)
         du_min = min((gu * (iv.mpf(uL) - u0_iv)).a, (gu * (iv.mpf(uU) - u0_iv)).a)
         lb = val.a + ds_min + du_min
-        return lb > F_thresh.b
+        return lb.a > F_thresh.b
 
     def box_ub_iv(sL, sU, uL, uU, tL, tU, rhoL, rhoU):
         # Tighten using exact constraints
         uL = max(uL, sL / 2)
         uU = min(uU, sU, M_ex_ub)
         if uL > uU:
-            return None, None
+            return None
         rhoL = max(rhoL, mp.make_mpf(((iv.mpf(tL) - 1) / (n - 3))._mpi_[0]))
         rhoU = min(rhoU, mp.make_mpf((iv.mpf(tU) - 1)._mpi_[1]))
         if rhoL > rhoU:
-            return None, None
+            return None
         if box_infeasible_iv(sL, sU, uL, uU):
-            return None, None
+            return None
 
         s_iv = iv.mpf([sL, sU])
         u_iv = iv.mpf([uL, uU])
@@ -228,13 +220,13 @@ def certify_C_star_iv(n: int, tol: float = 5e-4, max_boxes: int = 35000):
         vL = max(iv.mpf(0), (iv.mpf(sL) - iv.mpf(uU)).a)
         vU = min(iv.mpf(uU), (iv.mpf(sU) - iv.mpf(uL)).b)
         if vL > vU:
-            return None, None
+            return None
         v_iv = iv.mpf([vL, vU])
 
         w_iv = 2 * u_iv * v_iv
         S_rest_iv = 2 * (1 - s_iv) + d_iv * w_iv
         if S_rest_iv.a <= 0:
-            return mp.mpf("1e9"), mp.mpf(0)
+            return mp.inf
 
         alpha_iv = (d_iv * w_iv) / S_rest_iv
         alpha_cap = iv.mpf([max(mp.mpf(0), alpha_iv.a), min(mp.mpf(1), alpha_iv.b)])
@@ -253,47 +245,19 @@ def certify_C_star_iv(n: int, tol: float = 5e-4, max_boxes: int = 35000):
         remL = max((iv.mpf(tL) - 1 - iv.mpf(rhoU)).a, iv.mpf(0))
         den_iv = iv.sqrt(1 + iv.mpf(rhoL) ** 2 + (iv.mpf(remL) ** 2) / iv.mpf(n - 4))
         ratio_iv = num_iv / den_iv
-        ub = ratio_iv.b
+        return mp.make_mpf(ratio_iv._mpi_[1])
 
-        # Point lower bound (midpoint) for pruning guidance (never used for upper bound validity!)
-        sm = (sL + sU) / 2
-        um = min(max((uL + uU) / 2, sm / 2), min(sm, M_ex_ub))
-        vm = sm - um
-        lb = mp.mpf(0)
-        if vm >= 0:
-            f_mid = iv_g(iv.mpf(um)) + iv_g(iv.mpf(vm)) + (m_iv - 2) * iv_g((1 - iv.mpf(sm)) / (m_iv - 2))
-            if f_mid.b <= F_thresh.a:
-                tm = (tL + tU) / 2
-                rhom = min(max((rhoL + rhoU) / 2, (tm - 1) / (n - 3)), tm - 1)
-                dm = 2 - tm
-                wm = 2 * um * vm
-                Sm = 2 * (1 - sm) + dm * wm
-                am = min(dm * wm / Sm, mp.mpf(1))
-                rum = 2 * dm * um * (1 - vm) / Sm
-                rvm = 2 * dm * vm * (1 - um) / Sm
-                nm = (
-                    mp.mpf("0.5") * dm * iv_phi_over_x(iv.mpf(rum)).a
-                    + mp.mpf("0.5") * dm * iv_phi_over_x(iv.mpf(rvm)).a
-                    + (tm - 1) * iv_w_slope(iv.sqrt(iv.mpf(max(rhom, mp.mpf(0)))), iv.mpf(rum)).a
-                    + mp.mpf("0.5") * dm * iv_psi_over_a(iv.mpf(am)).a
-                )
-                rm = max(tm - 1 - rhom, mp.mpf(0))
-                dn = mp.sqrt(1 + rhom * rhom + rm * rm / (n - 4))
-                lb = nm / dn
-        return ub, lb
-
+    # Keep every surviving box. The greatest rigorous upper endpoint bounds
+    # the entire remaining domain, independently of any sample evaluation.
     init_box = (mp.mpf(0), s_max_ub, mp.mpf(0), M_ex_ub, mp.mpf(1), mp.mpf(2), mp.mpf(0), mp.mpf(1))
-    ub0, lb0 = box_ub_iv(*init_box)
-    pq = [(-ub0, 0, ub0, init_box)]
-    best_lb = lb0
+    ub0 = box_ub_iv(*init_box)
+    assert ub0 is not None
+    pq = [(-ub0, 0, init_box)]
     n_iter = 0
     uid = 1
-    tol_mp = mp.mpf(str(tol))
 
     while pq and n_iter < max_boxes:
-        _, _, ub, box = heapq.heappop(pq)
-        if ub - best_lb <= tol_mp:
-            return max(ub, best_lb), best_lb, n_iter
+        _, _, box = heapq.heappop(pq)
         n_iter += 1
         sL, sU, uL, uU, tL, tU, rhoL, rhoU = box
         widths = [
@@ -317,18 +281,12 @@ def certify_C_star_iv(n: int, tol: float = 5e-4, max_boxes: int = 35000):
             children = [(sL, sU, uL, uU, tL, tU, rhoL, mid), (sL, sU, uL, uU, tL, tU, mid, rhoU)]
 
         for ch in children:
-            cub, clb = box_ub_iv(*ch)
-            if cub is None:
-                continue
-            if clb > best_lb:
-                best_lb = clb
-            # Never prune any box whose rigorous UB exceeds best_lb!
-            if cub > best_lb:
-                heapq.heappush(pq, (-cub, uid, cub, ch))
+            upper = box_ub_iv(*ch)
+            if upper is not None:
+                heapq.heappush(pq, (-upper, uid, ch))
                 uid += 1
 
-    global_ub = max(pq[0][2], best_lb) if pq else best_lb
-    return global_ub, best_lb, n_iter
+    return -pq[0][0] if pq else mp.mpf(0), n_iter
 
 
 def compute_s2_bound_iv(n: int, C_unif_ub):
@@ -368,52 +326,43 @@ def compute_s2_bound_iv(n: int, C_unif_ub):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--order", type=int, choices=[7, 8, 9, 10, 12, 15, 20, 30, 50, 100],
-                        help="Check a single order without rewriting the table")
+    parser.add_argument("--order", type=int, choices=ORDERS, help="Check one order")
+    parser.add_argument("--max-boxes", type=int, default=25000, help="Per-order box budget (default: 25000)")
+    parser.add_argument("--output", type=Path,
+                        help="Write a JSON table after all strict comparisons pass")
     args = parser.parse_args()
+    if not __debug__:
+        raise RuntimeError("Run the verifier with Python assertions enabled.")
+    if args.max_boxes < 1:
+        parser.error("--max-boxes must be positive")
     t0 = time.time()
     c_phi_SR_iv = (2 * iv.log(iv.mpf(2)) - 1) / iv.sqrt(iv.mpf(2))
-    print("=" * 96)
-    print("STRICT INTERVAL-ARITHMETIC (mpmath.iv, 30-dps) CERTIFICATION: THEOREM R8-1 (FIXED)")
-    print("Proof basis: Unordered-Pair Weighted AM-GM (zero marginal violation, zero float64 trust)")
-    print(f"Good-pair constant (2 ln 2 - 1)/sqrt(2) in [{mp.nstr(c_phi_SR_iv.a, 12)}, {mp.nstr(c_phi_SR_iv.b, 12)}]")
-    print("=" * 96)
-    print(f"{'n':>5} | {'s2_k1_UB':>10} | {'C_star_UB':>10} | {'C_star_LB':>10} | {'boxes':>6} | {'C_unif_UB':>10} | {'s2_CERT_UB':>10}")
-    print("-" * 96)
-
+    print("R8-1 (R9 repair): unordered-pair AM-GM, 30-digit interval arithmetic", flush=True)
     results = []
-    orders = [args.order] if args.order is not None else [7, 8, 9, 10, 12, 15, 20, 30, 50, 100]
-    for n in orders:
-        c_ub, c_lb, n_boxes = certify_C_star_iv(n, tol=8e-4, max_boxes=25000)
-        C_unif_ub = max(c_phi_SR_iv.b, c_ub)
-        s2_k1_ub, s2_cert_ub = compute_s2_bound_iv(n, C_unif_ub)
-        print(
-            f"{n:5d} | {float(s2_k1_ub):10.6f} | {float(c_ub):10.6f} | {float(c_lb):10.6f} | "
-            f"{n_boxes:6d} | {float(C_unif_ub):10.6f} | {float(s2_cert_ub):10.6f}",
-            flush=True,
-        )
-        results.append({
-            "n": n,
-            "s2_k1_ub": float(s2_k1_ub),
-            "C_star_ub": float(c_ub),
-            "C_star_lb": float(c_lb),
-            "boxes": n_boxes,
-            "C_unif_ub": float(C_unif_ub),
-            "s2_cert_ub": float(s2_cert_ub),
-        })
-
-    if args.order is not None:
-        if args.order == 8:
-            assert s2_cert_ub < iv.mpf(586214) / 10**6
-            print("Order 8 strict comparison PASS: s^2 < 586214/1000000")
-        print(f"Completed in {time.time() - t0:.2f}s.")
-        return
-
-    out_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "r8_1_strict_iv_cert.json")
-    with open(out_path, "w", encoding="utf-8") as f:
-        json.dump({"dps": iv.dps, "elapsed_sec": time.time() - t0, "results": results}, f, indent=2)
-    print("=" * 96)
-    print(f"Completed in {time.time() - t0:.2f}s. Saved rigorous interval results to {out_path}")
+    for n in (args.order,) if args.order is not None else ORDERS:
+        published = ORDER_EIGHT_PAPER_BOUND if n == 8 else 620000
+        budget = args.max_boxes
+        if n == 8:
+            column_variance_ub = exact_k1_iv(n)[2].b
+            if not column_variance_ub < iv.mpf(1) / 9:
+                raise ArithmeticError(f"n=8: column variance bound failed: {column_variance_ub}")
+            print(f"n=8 | column variance <= {column_variance_ub} < 1/9", flush=True)
+        c_ub, n_boxes = certify_C_star_iv(n, budget)
+        c_unif_ub = max(c_phi_SR_iv.b, iv.mpf(c_ub))
+        s2_k1_ub, s2_cert_ub = compute_s2_bound_iv(n, c_unif_ub)
+        if not s2_cert_ub < iv.mpf(published) / 10**6:
+            raise ArithmeticError(f"n={n}: strict comparison with {published}/1000000 failed: {s2_cert_ub}")
+        # Round the upper endpoint upward to an exact millionth for publication.
+        upper = mp.make_mpf((s2_cert_ub * 10**6)._mpi_[1])
+        numerator = int(mp.ceil(upper))
+        if not s2_cert_ub < iv.mpf(numerator) / 10**6:
+            raise ArithmeticError(f"n={n}: failed to round the upper endpoint outward")
+        print(f"n={n:3d} | boxes={n_boxes:6d} | C_star <= {float(c_ub):.9f} "
+              f"| s^2 < {numerator}/1000000", flush=True)
+        results.append({"n": n, "boxes": n_boxes, "s2_bound_millionths": numerator})
+    if args.output is not None:
+        args.output.write_text(json.dumps({"dps": iv.dps, "results": results}, indent=2) + "\n", encoding="utf-8")
+    print(f"Completed in {time.time() - t0:.2f}s.", flush=True)
 
 
 if __name__ == "__main__":

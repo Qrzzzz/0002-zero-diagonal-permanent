@@ -4,7 +4,10 @@
 \usepackage[hmargin=1.05in,vmargin=1in]{geometry}
 \usepackage{xurl}
 \usepackage[hidelinks]{hyperref}
-\hypersetup{pdftitle={Minc's zero-diagonal permanent conjecture at orders seven and eight}}
+\hypersetup{
+  pdftitle={Minc's zero-diagonal permanent conjecture at orders seven and eight},
+  pdfauthor={Qirui Zhu and Jiayuan Wang}
+}
 \newtheorem{theorem}{Theorem}
 \newtheorem{lemma}[theorem]{Lemma}
 \newcommand{\per}{\operatorname{per}}
@@ -17,8 +20,8 @@
 \newcommand{\vdw}[1]{\nu_{#1}}
 \newcommand{\code}[1]{\path{#1}}
 \title{Minc's zero-diagonal permanent conjecture\\at orders seven and eight}
-\author{}
-\date{Review draft \enspace|\enspace 29 November 2026}
+\author{Qirui Zhu \and Jiayuan Wang}
+\date{}
 
 \begin{document}
 \maketitle
@@ -53,6 +56,11 @@ Conjecture 44 in Minc's survey \cite{Minc}, restated by Cheon and
 Wanless \cite[p.~334]{CheonWanless}, asserts that \(U_n\) uniquely minimizes
 \(\per\) on \(\D_n\) for every \(n\ge2\). London and Minc
 \cite{LondonMinc} established the conjecture for \(n\le4\).
+Burghduff \cite{Burghduff} proved that \(U_n\) is a strict local
+minimum on \(\D_n\) in every order. This gives strict inequality
+for feasible nonzero perturbations in a neighborhood of \(U_n\).
+The theorem below establishes the minimum and equality case over
+the entire feasible polytope at orders seven and eight.
 
 \begin{theorem}\label{thm:main}
 If \(A\in\D_7\), then \(\per(A)\ge 103/15552\), with equality if and only if
@@ -88,6 +96,44 @@ Order & Strict upper bound on \(s^2\) & Gram cutoff on \(s^2\)
 \bottomrule
 \end{tabular}
 \end{table}
+
+\subsection{Relation to prior confinement results}
+
+Lavi's 2026 project note \cite{LaviC44} reports a lower bound on
+\(\per(A)\) depending on \(\dbl{A-U_n}_F\), parameterized by
+\(1\le k<n\) for \(n\ge3\). It reports in particular that
+counterexamples satisfy
+\(\dbl{A-U_n}_F^2\le\sqrt{2/n}+O(n^{-1})\).
+It also reports an inner neighborhood and an exterior region at
+order five. These results share the strategy of confining potential
+counterexamples to a Frobenius neighborhood. The vanishing
+all-order bound reported there and the strict numerical cutoffs
+at orders seven and eight in Table~\ref{tab:domain} have different
+scopes. The asymptotic expression alone supplies no numerical
+cutoff at either fixed order without control of the remainder.
+
+The capacity-to-coefficient inequality used below is due to
+Gurvits \cite{Gurvits}. At \(k=1\) we use the selected column as
+the weight vector in an arithmetic--geometric mean bound for
+capacity. Equation~\eqref{eq:k1} gives a scalar constraint on
+that column. At order seven we minimize its left-hand side on
+a fixed-variance simplex slice. At \(k=2\) we use a distribution
+on unordered row pairs with inclusion marginals equal to the
+sum of the two selected columns. At order eight the construction
+and estimates in Section~\ref{sec:outer8} handle whether a single
+row dominates the overlap, then average over column pairs and
+verify the resulting cutoff by interval arithmetic.
+
+The public note \cite{LaviC44} gives neither the derivation of
+its bound nor a description of the role of \(k\). Its statement
+allows comparison of the confinement conclusions. A comparison
+of the capacity inequality used in its proof, the single-column
+weights, or the two-column marginals and error estimates requires
+further details. We make no priority claim for the confinement
+strategy or for these individual steps relative to Lavi's work.
+The finite-order conclusion here follows by combining the stated
+cutoffs with checkable Gram certificates whose domains contain
+every \(A\) with \(\per(A)\le\per(U_n)\) at \(n=7,8\).
 
 \section{One-column confinement at order seven}\label{sec:outer7}
 
@@ -301,10 +347,11 @@ entries at their common mean, respectively. The two resulting
 one-variable lower bounds are increasing above their uniform points.
 The interval checker encloses \eqref{eq:star} on this four-variable
 domain with outward-rounded 30-digit interval arithmetic.
-It bisects boxes, discards infeasible boxes using interval tests, and
-prunes boxes whose upper endpoint is no larger than a running value.
-The final bound is the maximum of that running value and the largest
-upper endpoint left in the queue.
+It bisects boxes and discards a box only when feasibility constraints
+or an outward-rounded convex tangent bound exclude it.
+Every surviving box stays in the priority queue until it is split.
+The largest upper endpoint left in the queue bounds the entire
+remaining domain.
 The continuous extension of each divided difference is used at zero.
 Let \(C\) be the larger of the certified upper endpoint and the
 non-dominant coefficient \((2\log 2-1)/\sqrt2\).
@@ -619,10 +666,12 @@ the two finite orders in Theorem~\ref{thm:main}.
 \appendix
 \section{Certificate versions and replay}\label{sec:replay}
 
-The verifier and data baseline is the repository revision
-\code{dccc26908568b444f9f4cd2463846639fe8a3a24}. The
-paths below are relative to \code{problems/0002-zero-diagonal-permanent}.
-Use the files at this baseline with Python assertions enabled.
+The certificate archives come from upstream revision
+\code{dccc26908568b444f9f4cd2463846639fe8a3a24}.
+Run the commands from the root of the public verification repository
+\url{https://github.com/Qrzzzz/0002-zero-diagonal-permanent},
+with Python assertions enabled. The public repository includes both
+C++ source dependencies of the order-eight orbit library.
 The running times below are observations and vary with the compiler,
 BLAS and hardware.
 
@@ -671,12 +720,17 @@ $cert = 'round12/n8_degree8_certificate.json.gz'
 \end{samepage}
 
 \noindent Check order seven. The strict rounding option is required
-because this checker changes the hardware rounding mode.
+because this checker changes the hardware rounding mode. Compile the
+order-seven library with \code{-frounding-math} and retain the
+separate non-inlined rounding kernels. GCC ignores the
+\texttt{\#pragma STDC FENV\_ACCESS ON} directive. Compile this library
+without \code{-ffast-math} or \code{-Ofast}.
 
 \begin{verbatim}
 $env:OPENBLAS_NUM_THREADS = '4'
 python -m ziglang c++ -O3 -frounding-math -Wno-unknown-pragmas `
   -I $b -shared round7/verification/exact_orbit_n7_int128_v2.cpp -o $n7
+python round7/verification/test_strict_interval.py $n7
 python round7/verification/verify_round7_n7.py `
   round6/data/n7_deg8_exact_cert.json.gz $n7
 \end{verbatim}
@@ -697,13 +751,6 @@ python round12/build_degree8.py --lib $n8 --cache $cache --basis $cert `
 python round12/certify_degree8.py --cache $cache --certificate $cert `
   --lib $n8 --q-lib $q8 --threads 12
 python round9/verification/verify_r8_1_strict_interval.py --order 8
-
-@'
-import runpy
-d = runpy.run_path('round9/verification/verify_r8_1_strict_interval.py')
-v = d['exact_k1_iv'](8)[2]
-assert v.b < d['iv'].mpf(1)/9
-'@ | python -
 \end{verbatim}
 
 Use the newly generated cache and check the exit status of
@@ -717,7 +764,9 @@ At order seven, the repaired verification used 3,683 fresh
 evaluation nodes (seed \code{20260707}) distinct from the
 construction nodes. It checked the strict outer overlap,
 all 56 Gram blocks (1,256 pivots and 22,101 stored rational entries),
-and the invariant dimensions through degree eight. The exact rational
+and the invariant dimensions through degree eight. The hardened
+checker also validates the block metadata and runs integer
+Bareiss--Sylvester alongside the congruent Gershgorin check. The exact rational
 comparison gave \(\delta\) approximately \(7.709274\cdot10^{-8}\).
 The repository records a 565.61-second original repaired replay
 and a 387.45-second Windows replay in Round~10.
@@ -736,11 +785,11 @@ The independent-node rank check, limb-kernel comparison
 and direct derangement check address different parts of the proof.
 
 The order-eight outer verifier's 25,000-box computation ran in
-50.45 seconds in the Round~12 record. It checks the strict inequality
-against \(586214/10^6\) directly. Midpoint values guide pruning, and
-each pruned feasible box is accounted for by the running value.
+50.45 seconds in the original Round~12 record. The public checker
+compares both \(s^2<586214/10^6\) and \(v_*<1/9\) with outward-rounded
+interval bounds. Its box search prunes only infeasible boxes.
 
-\paragraph{Replay during preparation of this draft.}
+\paragraph{Manuscript verification replay.}
 The order-seven verifier passed in 367.21 seconds with all
 618,026 interval diagnostics and the same rational residual
 bound to the displayed precision. The order-eight replay
@@ -774,6 +823,18 @@ with zero diagonal, \emph{Linear and Multilinear Algebra}
 \textbf{24} (1989), 289--300.
 \href{https://doi.org/10.1080/03081088908817922}{doi:10.1080/03081088908817922}.
 
+\bibitem{Burghduff}
+J. B. Burghduff, Minimum permanents of doubly stochastic matrices
+with zero main diagonal, \emph{Linear and Multilinear Algebra}
+\textbf{40} (1995), 125--140.
+\href{https://doi.org/10.1080/03081089508818428}{doi:10.1080/03081089508818428}.
+
+\bibitem{LaviC44}
+Y. Lavi, Conjecture 44: Zero-diagonal doubly stochastic minimum,
+\emph{Minc's list}, author-maintained project note (2026),
+accessed 29 November 2026.
+\href{https://yair-lavi.com/mincs-list/conjecture-44/index.html}{Project page}.
+
 \bibitem{Gurvits}
 L. Gurvits, Van der Waerden/Schrijver--Valiant like conjectures and
 stable (aka hyperbolic) homogeneous polynomials: one theorem for all,
@@ -786,4 +847,14 @@ and sums of squares, \emph{Journal of Pure and Applied Algebra}
 \textbf{192} (2004), 95--128.
 \href{https://arxiv.org/abs/math/0211450}{arXiv:math/0211450}.
 \end{thebibliography}
+
+\section*{Author information}
+
+\noindent Qirui Zhu, Independent Researcher\\
+ORCID \href{https://orcid.org/0009-0002-9611-2834}{0009-0002-9611-2834}
+
+\smallskip
+\noindent Jiayuan Wang, Independent Researcher\\
+ORCID \href{https://orcid.org/0009-0006-6038-9961}{0009-0006-6038-9961}
+
 \end{document}

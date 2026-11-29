@@ -117,7 +117,11 @@ def verify_part1_outer_bound():
     per_u7 = Fraction(1854, 6 ** 7)
     ratio = per_u7 / vdw6
     assert vdw6 == Fraction(5, 324) and per_u7 == Fraction(103, 15552) and ratio == Fraction(103, 240)
-    rhs_upper = log1m_upper_frac(Fraction(1) - ratio, order=50)
+    assert Fraction(5, 6)**5 < ratio
+    rhs_upper = log1m_upper_frac(1 - ratio, order=50)
+    entry_bound = Fraction(453047, 10**6)
+    assert (g_lower_frac(entry_bound, 45)
+            + 5 * g_lower_frac((1 - entry_bound) / 5, 45)) > rhs_upper
 
     v0 = Fraction(550233, 5000000)
     c = Fraction(1, m) + v0
@@ -156,9 +160,9 @@ def verify_part1_outer_bound():
     )
 
     k, p, disc = feasible_branches[0]
-    s_flt = math.sqrt(float(disc))
-    s_lo = Fraction(int(math.floor(s_flt * 10**12)), 10**12)
-    s_hi = Fraction(int(math.ceil(s_flt * 10**12)), 10**12)
+    scale = 10**12
+    lower = math.isqrt(disc.numerator * scale**2 // disc.denominator)
+    s_lo, s_hi = Fraction(lower, scale), Fraction(lower + 1, scale)
     assert s_lo * s_lo <= disc <= s_hi * s_hi
     b_lo = (p + s_lo) / (p * (p + 1))
     b_hi = (p + s_hi) / (p * (p + 1))
@@ -258,6 +262,50 @@ def verify_molien_dims_n7():
     return dims
 
 
+def verify_certificate_structure(cert, basis_blocks, all_dims, offsets, numerators):
+    assert cert["n_p0_blocks"] == len(basis_blocks) == 29
+    p0_dims, p1_dims = [], []
+    for block in basis_blocks:
+        degrees, edges = block["degs"], block["edges"]
+        n_p1 = block["n_p1"]
+        assert type(block["sgn_t"]) is int and block["sgn_t"] in (-1, 1)
+        assert degrees and len(edges) == len(degrees)
+        assert type(n_p1) is int and 0 <= n_p1 <= len(degrees)
+        partition = block["lam"]
+        assert partition and all(type(x) is int and x > 0 for x in partition)
+        assert sum(partition) == 7 and partition == sorted(partition, reverse=True)
+        p0_dims.append(len(degrees))
+        if n_p1:
+            p1_dims.append(n_p1)
+        for i, (degree, edge_list) in enumerate(zip(degrees, edges, strict=True)):
+            assert type(degree) is int and 1 <= degree <= (3 if i < n_p1 else 4)
+            assert len(edge_list) == 2 * degree
+            for u, v in zip(edge_list[::2], edge_list[1::2], strict=True):
+                assert type(u) is int and type(v) is int and 0 <= u < 7 and 0 <= v < 7 and u != v
+
+    assert cert["n_p1_blocks"] == len(p1_dims) == 27
+    assert all_dims == p0_dims + p1_dims and cert["total_pivots"] == sum(all_dims) == 1256
+    assert len(offsets) == len(all_dims) + 1 and offsets[0] == 0 and offsets[-1] == len(numerators)
+    for dim, lo, hi in zip(all_dims, offsets[:-1], offsets[1:], strict=True):
+        assert hi - lo == dim * (dim + 1) // 2
+
+
+def verify_bareiss_pd(matrix):
+    # Bareiss pivots are the leading principal determinants.
+    work = [row.copy() for row in matrix]
+    previous = 1
+    for k in range(len(work)):
+        pivot = work[k][k]
+        assert pivot > 0, f"Leading principal determinant {k + 1} is nonpositive"
+        for i in range(k + 1, len(work)):
+            for j in range(i, len(work)):
+                value = pivot * work[i][j] - work[i][k] * work[k][j]
+                work[i][j], remainder = divmod(value, previous)
+                assert remainder == 0
+                work[j][i] = work[i][j]
+        previous = pivot
+
+
 def main():
     if len(sys.argv) < 3:
         print("Usage: python3 verify_round7_n7.py <cert.json.gz> <libexact_orbit_n7_int128_v2.so>")
@@ -294,7 +342,11 @@ def main():
     all_dims = cert["all_dims"]
     blk_offsets = cert["blk_offsets"]
     x_int = [int(h, 16) for h in cert["x_int_hex"]]
+    if not __debug__:
+        raise RuntimeError("Run the verifier with Python assertions enabled.")
     assert R0_FRAC == Fraction(22, 25) and EPS_FRAC == Fraction(1, 10000)
+    assert D_BITS == 90 and 0 < SCALE_BITS < 63
+    verify_certificate_structure(cert, basis_blocks, all_dims, blk_offsets, x_int)
     print(f"[CERT LOADED] {os.path.basename(cert_path)} ({os.path.getsize(cert_path)/1024:.1f} KB): "
           f"{len(all_dims)} blocks, {sum(all_dims)} pivots, {len(x_int)} exact int vars (D=2^{D_BITS})", flush=True)
 
@@ -311,6 +363,7 @@ def main():
             i, j = int(iu[k]), int(ju[k])
             M_int[i][j] = v
             M_int[j][i] = v
+        verify_bareiss_pd(M_int)
         M_flt = np.array([[float(M_int[i][j]) / float(D_INT) for j in range(d)] for i in range(d)], dtype=np.float64)
         L = np.linalg.cholesky(M_flt)
         W_flt = np.linalg.solve(L, np.eye(d))
@@ -325,7 +378,7 @@ def main():
             margin = (diag_i - off_sum) / diag_i
             if margin < min_margin:
                 min_margin = margin
-    print(f"[PART 2A PASSED] 100% Pure Python `int` Congruent Gershgorin: ALL {len(all_dims)} blocks "
+    print(f"[PART 2A PASSED] Exact Bareiss-Sylvester and congruent Gershgorin: ALL {len(all_dims)} blocks "
           f"({sum(all_dims)} pivots) strictly PD! min margin={min_margin:.8f} [{time.time()-t_c1:.2f}s]", flush=True)
 
     # 4. Part 2B: Independent Molien-Weyl + Fresh Points + Exact Orbits + Strict Intervals + Exact Fraction Bound

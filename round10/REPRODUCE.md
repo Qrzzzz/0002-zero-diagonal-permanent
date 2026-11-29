@@ -1,5 +1,7 @@
 # Round 10 reproduction
 
+This file records the upstream Round 10 experiments. For the complete public replay of the published orders, use [the repository instructions](../README.md) and [Round 12](../round12/REPRODUCE.md).
+
 Run commands from `problems/0002-zero-diagonal-permanent`. The source baseline was `b24c642d9e68eae1d55ea230e81a0127c68cf305`. The Windows run used CPython 3.13.18, NumPy 2.5.5, SciPy 1.18.1, SymPy 1.14.0, mpmath 1.3.0, and Zig 0.17.1. The certificate checker needs NumPy and SciPy. The interval check needs mpmath. The analytic constants and obstruction checker uses the standard library.
 
 ## Exact arithmetic checks and the order-eight certificate

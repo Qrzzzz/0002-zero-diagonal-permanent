@@ -9,7 +9,7 @@ The two sets of Gram matrices contain 42 and 36 blocks, respectively.
 The 1,634 and 300 feature coordinates refer to the dimensions of those
 blocks before the linear identity correction.
 
-Run from `problems/0002-zero-diagonal-permanent` with CPython 3.13.18,
+Run from the public repository root with CPython 3.13.18,
 NumPy 2.5.5, SciPy 1.18.1, python-flint 0.9.0, threadpoolctl 3.8.0, and
 mpmath 1.3.0. A 64-bit machine with about 8 GiB of available RAM and
 at least 4 GiB of temporary space is suitable. The measured Windows
@@ -37,7 +37,7 @@ python round9/verification/verify_r8_1_strict_interval.py --order 8
 The only fast-math C++ operations involved in certification act on integer-valued
 inputs with proved exact intermediate bounds. NumPy/SciPy binary64 products in
 the residual check are covered by the error bounds in [the proof](PROOF.md).
-Each checked command must exit successfully. The exact corpus is reconstructed
+The orbit source includes the upstream kernels at `round8/code/fast_orbit_n8_deg8.cpp` and `round6/code/exact_i256_matvec.cpp`. Each command must exit successfully. The exact corpus is reconstructed
 from the basis archive and seed; the checker should not be run against a
 substituted cache. Different valid CPU kernels can produce different right
 inverses and still pass the verification inequalities.
@@ -61,3 +61,15 @@ The generating basis seed was 2026112912 and the original node seed
 recorded runs. The successful proof uses all 8,323 homogeneous
 invariant equations, exact orbit and permanent residuals, and a
 checked correction preserving Gram positivity.
+
+
+## Public repository replay
+
+Starting from a clean public checkout, the restored C++ source dependencies
+compiled with the commands above. The replay regenerated 6,612 exact
+nodes with seed 2026112999 and a fresh cache. Cache preparation took
+154.9 seconds with 12 threads. The certificate check passed in 42.8 seconds
+with 10 threads, with defect bounds below $4.635\cdot10^{-4}$ and
+$3.335\cdot10^{-5}$. Its Gram eigenvalue loss was below $2.931\cdot10^{-14}$.
+The revised exterior checker independently certified
+$s^2<585934/10^6<586214/10^6$ and $v_*<1/9$ with 25,000 boxes.

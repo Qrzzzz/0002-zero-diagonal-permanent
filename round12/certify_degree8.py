@@ -332,6 +332,8 @@ def certify(args):
 
 
 if __name__ == "__main__":
+    if not __debug__:
+        raise RuntimeError("Run the verifier with Python assertions enabled.")
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--cache",required=True,type=Path)
     p.add_argument("--rank-only",action="store_true")
